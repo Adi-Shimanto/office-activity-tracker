@@ -18,10 +18,10 @@
         }
         .container {
             text-align: center;
-            background: rgba(0, 0, 0, 0.4); /* translucent black overlay for readability */
+            background: rgba(0, 0, 0, 0.4);
             padding: 50px 80px;
             border-radius: 15px;
-            box-shadow: 0 0 15px rgba(0,0,0,0.5);
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.5);
         }
         h1 {
             margin-bottom: 40px;
@@ -55,11 +55,57 @@
             font-weight: 500;
             font-size: 1.2rem;
         }
+        .search-bar {
+            width: 80%;
+            max-width: 400px;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font-size: 1rem;
+            color: #333;
+            background-color: white;
+            margin-bottom: 20px;
+        }
+        .search-bar:focus {
+            outline: none;
+            border-color: #5a4bcf;
+            box-shadow: 0 0 5px rgba(90, 75, 207, 0.5);
+        }
+        .select2-container .select2-selection--single {
+            height: 42px !important;
+            border: 1px solid #ccc !important;
+            border-radius: 5px !important;
+            background-color: white !important;
+        }
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            color: #333 !important;
+            line-height: 42px !important;
+            padding-left: 10px !important;
+        }
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 38px !important;
+            top: 2px !important;
+        }
     </style>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
 </head>
 <body>
     <div class="container">
         <h1>Welcome to Office Activity Tracker</h1>
+        
+        <div class="relative">
+            <select class="search-bar" name="query" id="employee-search">
+                <option value="">Search by Name, Employee ID, or Position</option>
+            </select>
+            <button type="submit" class="absolute right-4 top-2 bg-blue-600 text-white p-2 rounded-lg hover:bg-blue-700" onclick="submitSearch()">Search</button>
+        </div>
+
+        @if(isset($message))
+            <p class="text-red-600 mt-2">{{ $message }}</p>
+        @endif
+
         <div class="icons">
             <a href="{{ route('register') }}" class="btn">
                 📝<br />
@@ -71,5 +117,48 @@
             </a>
         </div>
     </div>
+
+    <script>
+        $(document).ready(function() {
+            $('#employee-search').select2({
+                ajax: {
+                    url: "{{ route('search.employee.suggestions') }}",
+                    dataType: 'json',
+                    delay: 250,
+                    data: function(params) {
+                        return {
+                            q: params.term,
+                            _token: "{{ csrf_token() }}"
+                        };
+                    },
+                    processResults: function(data) {
+                        return {
+                            results: $.map(data, function(item) {
+                                return {
+                                    id: item.id, // Ensure this is the database ID
+                                    text: item.name + ' (' + item.employee_id + ') - ' + item.position
+                                };
+                            })
+                        };
+                    },
+                    cache: true
+                },
+                minimumInputLength: 1,
+                placeholder: "Search by Name, Employee ID, or Position",
+                allowClear: true
+            });
+
+            function submitSearch() {
+                var query = $('#employee-search').val();
+                if (query) {
+                    window.location.href = "{{ route('search.employee') }}?query=" + encodeURIComponent(query);
+                }
+            }
+
+            $('#employee-search').on('select2:select', function() {
+                submitSearch();
+            });
+        });
+    </script>
 </body>
 </html>
